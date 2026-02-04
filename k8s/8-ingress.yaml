@@ -1,0 +1,41 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: parking-ingress
+  namespace: parking-ns
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+  - host: parking.local
+    http:
+      paths:
+      - path: /clientes
+        pathType: Prefix
+        backend:
+          service:
+            name: ms-clientes-service
+            port:
+              number: 8083
+      - path: /zones
+        pathType: Prefix
+        backend:
+          service:
+            name: zone-core-service
+            port:
+              number: 8082
+      - path: /tickets
+        pathType: Prefix
+        backend:
+          service:
+            name: ms-tickets-service
+            port:
+              number: 4000
+      - path: /notificaciones
+        pathType: Prefix
+        backend:
+          service:
+            name: notificacion-service
+            port:
+              number: 3001

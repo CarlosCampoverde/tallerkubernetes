@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: ms-clientes
+  datasource:
+    url: jdbc:postgresql://localhost:5433/db_parkin_users
+    username: postgres
+    password: 1234
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: true
+
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: admin
+    password: admin
+    connection-timeout: 5000
+
+server:
+  port: 8083

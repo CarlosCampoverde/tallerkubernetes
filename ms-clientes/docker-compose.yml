@@ -1,0 +1,87 @@
+
+
+services:
+  # ===== BASE DE DATOS POSTGRESQL =====
+  db:
+     image: postgres:15
+    environment:
+      POSTGRES_DB: db_parkin_users
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d db_parkin_users"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===== TU MICROSERVICIO MS-CLIENTES =====
+  # ms-clientes:
+  #   build: src/test/java  # Asume que tienes un Dockerfile, o usa image si ya lo tienes
+  #   # image: tu-imagen-ms-clientes:latest  # Si ya tienes imagen Docker
+  #   ports:
+  #     - "8081:8081"
+  #   environment:
+  #     SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/db_parkin_users
+  #     SPRING_DATASOURCE_USERNAME: postgres
+  #     SPRING_DATASOURCE_PASSWORD: 1234
+  #   depends_on:
+  #     db:
+  #       condition: service_healthy
+
+  # ===== BASE DE DATOS DE KONG (PostgreSQL separado) =====
+  kong-db:
+    image: postgres:latest
+    environment:
+      POSTGRES_DB: kong
+      POSTGRES_USER: kong
+      POSTGRES_PASSWORD: kong
+    ports:
+      - "5433:5432"
+    volumes:
+      - kong_data:/var/lib/postgresql/data
+
+  # ===== MIGRACIÓN INICIAL DE KONG =====
+  kong-migration:
+    image: kong:latest
+    command: "kong migrations bootstrap"
+    depends_on:
+      - kong-db
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: kong-db
+      KONG_PG_USER: kong
+      KONG_PG_PASSWORD: kong
+      KONG_PG_DATABASE: kong
+
+  # ===== KONG API GATEWAY =====
+  # kong:
+  #   image: kong:latest
+  #   depends_on:
+  #     - kong-migration
+  #     - ms-clientes
+  #   ports:
+  #     - "8000:8000"   # Puerto público para tus APIs (proxy)
+  #     - "8443:8443"   # HTTPS (opcional)
+  #     - "8001:8001"   # Admin API de Kong
+  #     - "8444:8444"   # Admin HTTPS
+  #   environment:
+  #     KONG_DATABASE: postgres
+  #     KONG_PG_HOST: kong-db
+  #     KONG_PG_USER: kong
+  #     KONG_PG_PASSWORD: kong
+  #     KONG_PROXY_ACCESS_LOG: /dev/stdout
+  #     KONG_ADMIN_ACCESS_LOG: /dev/stdout
+  #     KONG_PROXY_ERROR_LOG: /dev/stderr
+  #     KONG_ADMIN_ERROR_LOG: /dev/stderr
+  #     KONG_ADMIN_LISTEN: 0.0.0.0:8001
+  #     KONG_ADMIN_GUI_URL: http://localhost:8002
+  #   volumes:
+  #     - ./kong-declarative.yml:/kong/declarative/kong.yml
+
+volumes:
+  postgres_data:
+  kong_data:

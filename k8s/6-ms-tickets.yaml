@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ms-tickets
+  namespace: parking-ns
+  labels:
+    app: ms-tickets
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: ms-tickets
+  template:
+    metadata:
+      labels:
+        app: ms-tickets
+    spec:
+      initContainers:
+      - name: wait-for-postgres
+        image: busybox:1.28
+        command: ['sh', '-c', 'until nc -z postgres-service 5432; do echo waiting for postgres; sleep 2; done;']
+      containers:
+      - name: ms-tickets
+        image: ms-tickets:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 4000
+        env:
+        - name: DB_HOST
+          value: postgres-service
+        - name: DB_PORT
+          value: "5432"
+        - name: DB_USERNAME
+          value: postgres
+        - name: DB_PASSWORD
+          value: "1234"
+        - name: DB_NAME
+          value: db_parkin_tickets
+        - name: ZONE_SERVICE_URL
+          value: http://zone-core-service:8082/api
+        - name: USER_SERVICE_URL
+          value: http://ms-clientes-service:8083/api/v1
+        - name: NOTIFICATION_SERVICE_URL
+          value: http://notificacion-service:3001
+        resources:
+          requests:
+            cpu: 200m
+            memory: 256Mi
+          limits:
+            cpu: 400m
+            memory: 512Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ms-tickets-service
+  namespace: parking-ns
+spec:
+  selector:
+    app: ms-tickets
+  ports:
+  - port: 4000
+    targetPort: 4000
+    protocol: TCP
+  type: ClusterIP
